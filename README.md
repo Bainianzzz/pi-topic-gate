@@ -1,54 +1,56 @@
 # pi-topic-gate
 
-Pi 会话主题门禁插件。模型回答过程中插入的消息先经过门禁：用当前模型判断它与本轮主题是否相关，无关的消息不会进入本轮对话，而是挂起到 pending 区，本轮结束后可在新会话中发送。
+English | [简体中文](README.zh-CN.md)
 
-## 功能
+A topic gate for [Pi](https://pi.dev) sessions. Messages you inject while the model is answering pass through a gate first: the current model judges whether they relate to the current round's topic. Unrelated messages never enter the conversation — they are parked in a pending area, and you can send them in a new session once the round finishes.
 
-- **主题识别**：本轮第一条用户消息（空闲时发出的那条）作为会话主题。
-- **门禁判定**：运行中按 `Enter`（转向）/ `Alt+Enter`（追加）插入的消息，用当前模型做一次相关性判断（关思考、512 token 上限，不阻塞模型运行）。
-  - 相关 → 正常入队。
-  - 无关 → 不入队，模型答完也不会看到它。
-- **挂起提示**：pending 列表渲染在正常排队区（Steering/Follow-up）那块，同样式、分隔线隔开；另有会话流内 `⏸ 已挂起` 标记（不进模型上下文）、footer 状态和通知。
-- **挂起处理**：每条挂起消息有稳定数字编号（删除后不重排）：
-  - 点击 pending 条目（全屏模式）→ 直接在新会话中发送
-  - `/pending` / `/pending n` → 两个选项：在新会话中发送 / 丢弃
-  - `/pending delete n` → 丢弃编号 n
-  - 新会话发送时，其余挂起消息自动跟随到新会话
-- **持久化**：挂起记录写入 session，重启、`/resume`、`/tree` 切分支后自动重建。
-- **失败放行**：无可用模型、判定请求出错或被中止时放行消息，不阻塞用户。
+## Features
 
-## 安装
+- **Topic detection**: the first user message of the round (the one sent while idle) becomes the session topic.
+- **Gate check**: messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up) get one relevance check with the current model (reasoning off, 512-token cap; the running model is not blocked).
+  - Related → queued as usual.
+  - Unrelated → never queued; the model won't see it even after finishing.
+- **Park indicators**: the pending list renders right by the normal queue area (Steering/Follow-up) in the same style, separated by a divider; plus a `⏸ parked` marker in the transcript (never sent to the model), a footer status, and a notification.
+- **Pending handling**: every parked message gets a stable number (no renumbering after deletion):
+  - Click a pending entry (fullscreen mode) → send it in a new session directly
+  - `/pending` / `/pending n` → two options: send in a new session / discard
+  - `/pending delete n` → discard number n
+  - When sending in a new session, the remaining parked messages follow you there
+- **Persistence**: parked records are written to the session and rebuilt after restart, `/resume`, and `/tree` branch switches.
+- **Fail-open**: with no usable model, a failed request, or an aborted check, the message passes through — the gate never blocks you.
 
-从 GitHub 安装：
+## Install
+
+From GitHub:
 
 ```bash
-pi install git:github.com/Bainianzzz/brain-flow
+pi install git:github.com/Bainianzzz/pi-topic-gate
 ```
 
-本地试用（不写入配置）：
+Try locally (no settings written):
 
 ```bash
 pi -e ./extension/index.ts
 ```
 
-或复制到全局扩展目录（整目录，含依赖模块）：
+Or copy into the global extensions directory (whole directory, including sibling modules):
 
 ```bash
 cp -r . ~/.pi/agent/extensions/pi-topic-gate/
 ```
 
-## 命令
+## Commands
 
-| 命令 | 说明 |
+| Command | Description |
 |---|---|
-| `/pending` | 选择挂起消息处理（新会话发送 / 丢弃） |
-| `/pending n` | 处理编号 n 的挂起消息 |
-| `/pending new n` | 直接在新会话中发送编号 n（widget 点击走这里） |
-| `/pending delete n` | 丢弃编号 n 的挂起消息 |
+| `/pending` | Pick a parked message to handle (send in new session / discard) |
+| `/pending n` | Handle parked message number n |
+| `/pending new n` | Send number n in a new session directly (widget clicks use this) |
+| `/pending delete n` | Discard parked message number n |
 
-## 设置
+## Settings
 
-在 `~/.pi/agent/settings.json`（全局）或 `.pi/settings.json`（项目级，覆盖全局）中：
+In `~/.pi/agent/settings.json` (global) or `.pi/settings.json` (project-level, overrides global):
 
 ```json
 {
@@ -58,20 +60,20 @@ cp -r . ~/.pi/agent/extensions/pi-topic-gate/
 }
 ```
 
-默认 `true`（开启）。修改后 `/reload` 生效。
+Defaults to `true` (enabled). Run `/reload` after changing it.
 
-## 工作原理
+## How it works
 
-1. `input` 事件里 `streamingBehavior` 为空（空闲）→ 记录为本轮主题。
-2. `streamingBehavior` 为 `steer`/`followUp`（运行中插话）→ `ctx.modelRegistry.streamSimple` 调当前模型判定 RELATED / UNRELATED。
-3. UNRELATED → `pi.appendEntry` 持久化 + `{ action: "handled" }` 拦截，消息不入队。
-4. `/pending` 在命令上下文中 `waitForIdle` 后 `ctx.newSession` + `sendUserMessage` 发送；点击条目经 `/pending new n` 直接发送。
+1. `input` event with empty `streamingBehavior` (idle) → recorded as the round's topic.
+2. `streamingBehavior` is `steer`/`followUp` (mid-run injection) → `ctx.modelRegistry.streamSimple` asks the current model for RELATED / UNRELATED.
+3. UNRELATED → persisted via `pi.appendEntry` and intercepted with `{ action: "handled" }`; the message never enters the queue.
+4. `/pending` runs `waitForIdle` in command context, then `ctx.newSession` + `sendUserMessage`; clicking an entry sends directly via `/pending new n`.
 
-## 已知限制
+## Known limitations
 
-- 鼠标点击 pending 条目仅全屏模式可用；普通模式用 `/pending`。
-- 每次运行中插话多一次小模型调用（入队延迟增加，但不阻塞模型本身）。
-- 主题取本轮第一条用户消息，长会话中主题漂移后判定可能不准。
+- Mouse clicks on pending entries only work in fullscreen mode; use `/pending` in regular mode.
+- Each mid-run injection adds one small model call (extra queueing latency, but the running model itself is not blocked).
+- The topic is the round's first user message; in long sessions with topic drift the judgment may be off.
 
 ## License
 
