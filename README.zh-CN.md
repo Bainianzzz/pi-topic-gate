@@ -1,6 +1,6 @@
 # pi-topic-gate
 
-English | [简体中文](README.zh-CN.md)
+[English](README.md) | 简体中文
 
 Pi 会话主题门禁插件。模型回答过程中插入的消息先经过门禁：用当前模型判断它与本轮主题是否相关，无关的消息不会进入本轮对话，而是挂起到 pending 区，本轮结束后可在新会话中发送。
 
@@ -21,22 +21,8 @@ Pi 会话主题门禁插件。模型回答过程中插入的消息先经过门�
 
 ## 安装
 
-从 GitHub 安装：
-
 ```bash
 pi install git:github.com/Bainianzzz/pi-topic-gate
-```
-
-本地试用（不写入配置）：
-
-```bash
-pi -e ./extension/index.ts
-```
-
-或复制到全局扩展目录（整目录，含依赖模块）：
-
-```bash
-cp -r . ~/.pi/agent/extensions/pi-topic-gate/
 ```
 
 ## 命令

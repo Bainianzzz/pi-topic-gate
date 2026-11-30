@@ -21,22 +21,8 @@ A topic gate for [Pi](https://pi.dev) sessions. Messages you inject while the mo
 
 ## Install
 
-From GitHub:
-
 ```bash
 pi install git:github.com/Bainianzzz/pi-topic-gate
-```
-
-Try locally (no settings written):
-
-```bash
-pi -e ./extension/index.ts
-```
-
-Or copy into the global extensions directory (whole directory, including sibling modules):
-
-```bash
-cp -r . ~/.pi/agent/extensions/pi-topic-gate/
 ```
 
 ## Commands
