@@ -7,7 +7,7 @@ A topic gate for [Pi](https://pi.dev) sessions. Messages you inject while the mo
 ## Features
 
 - **Topic detection**: the first user message of the round (the one sent while idle) becomes the session topic.
-- **Gate check**: messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up) get one relevance check with the current model (reasoning off, 512-token cap; the running model is not blocked).
+- **Gate check**: messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up) get one relevance check with the current model (reasoning off, 128-token cap; the running model is not blocked).
   - Related → queued as usual.
   - Unrelated → never queued; the model won't see it even after finishing.
 - **Park indicators**: the pending list renders right by the normal queue area (Steering/Follow-up) in the same style, separated by a divider; plus a `⏸ parked` marker in the transcript (never sent to the model), a footer status, and a notification.
@@ -73,7 +73,9 @@ Defaults to `true` (enabled). Run `/reload` after changing it.
 
 - Mouse clicks on pending entries only work in fullscreen mode; use `/pending` in regular mode.
 - Each mid-run injection adds one small model call (extra queueing latency, but the running model itself is not blocked).
-- The topic is the round's first user message; in long sessions with topic drift the judgment may be off.
+- Frequently sending parked messages judged unrelated into new sessions increases uncached input (prompt cache misses).
+- The topic is the round's first user message and is never revised from the conversation content. (Both approaches suffer some topic-judgment inaccuracy; after weighing them, the author chose the former.)
+- There is currently no way to route a parked prompt back into the original session it relates to.
 
 ## License
 

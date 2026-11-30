@@ -144,7 +144,7 @@ export default function topicGate(pi: ExtensionAPI) {
 		const item = entry.data as ParkedItem;
 		let text =
 			theme.fg("warning", "⏸ 已挂起（与本轮主题无关） ") + theme.fg("muted", oneLine(item.text, 80));
-		text += "\n" + theme.fg("dim", `理由: ${item.reason || "无"} · /pending 处理`);
+		text += "\n" + theme.fg("dim", "/pending 处理");
 		if (options.expanded) {
 			text += "\n" + theme.fg("dim", item.text);
 		}
@@ -168,15 +168,14 @@ export default function topicGate(pi: ExtensionAPI) {
 		// 运行中插入的消息才需要过门禁；命令/模板放行
 		if (text.startsWith("/") || !topic) return;
 
-		const verdict = await judgeRelevance(ctx, topic, event.text);
-		if (verdict.related) return;
+		const related = await judgeRelevance(ctx, topic, event.text);
+		if (related) return;
 
 		const item: ParkedItem = {
 			id: randomUUID(),
 			num: pending.reduce((max, p) => Math.max(max, p.num), 0) + 1,
 			text: event.text,
 			images: event.images,
-			reason: verdict.reason,
 			topic,
 			at: Date.now(),
 		};
@@ -211,7 +210,7 @@ export default function topicGate(pi: ExtensionAPI) {
 	};
 
 	const handleItem = async (item: ParkedItem, ctx: ExtensionCommandContext) => {
-		const action = await ctx.ui.select(`挂起消息 [${item.num}]：${oneLine(item.text, 80)}\n理由：${item.reason}`, [
+		const action = await ctx.ui.select(`挂起消息 [${item.num}]：${oneLine(item.text, 80)}`, [
 			"在新会话中发送",
 			"丢弃",
 		]);

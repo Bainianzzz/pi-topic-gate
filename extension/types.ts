@@ -14,16 +14,9 @@ export interface ParkedItem {
 	num: number;
 	text: string;
 	images?: ImageContent[];
-	reason: string;
 	topic: string;
 	at: number;
 }
 
 /** 挂起消息的处置方式 */
 export type ResolveAction = "sent" | "discard";
-
-/** 门禁判定结果 */
-export interface GateVerdict {
-	related: boolean;
-	reason: string;
-}
