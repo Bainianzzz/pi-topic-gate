@@ -1,1 +1,42 @@
-{"name": "pi-topic-gate", "version": "0.1.0", "description": "Pi extension: gate mid-run messages by topic relevance, park unrelated ones for later", "keywords": ["pi-package", "pi", "pi-extension", "topic-gate"], "license": "MIT", "type": "module", "pi": {"extensions": ["./extension/index.ts"]}, "peerDependencies": {"@earendil-works/pi-ai": "*", "@earendil-works/pi-coding-agent": "*", "@earendil-works/pi-tui": "*"}, "files": ["extension", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE"]}
+{
+  "name": "@bainianzzz/pi-topic-gate",
+  "version": "0.1.0",
+  "description": "Pi extension: gate mid-run messages by topic relevance, park unrelated ones for later",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "pi-extension",
+    "topic-gate"
+  ],
+  "license": "MIT",
+  "author": "Bainianzzz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bainianzzz/pi-topic-gate.git"
+  },
+  "homepage": "https://github.com/Bainianzzz/pi-topic-gate#readme",
+  "bugs": {
+    "url": "https://github.com/Bainianzzz/pi-topic-gate/issues"
+  },
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "pi": {
+    "extensions": [
+      "./extension/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "files": [
+    "extension",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ]
+}

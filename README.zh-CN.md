@@ -1,5 +1,7 @@
 # pi-topic-gate
 
+[![npm version](https://img.shields.io/npm/v/@bainianzzz/pi-topic-gate)](https://www.npmjs.com/package/@bainianzzz/pi-topic-gate) [![npm monthly downloads](https://img.shields.io/npm/dm/@bainianzzz/pi-topic-gate)](https://www.npmjs.com/package/@bainianzzz/pi-topic-gate)
+
 [English](README.md) | 简体中文
 
 Pi 会话主题门禁插件。模型回答过程中插入的消息先经过门禁：用当前模型判断它与本轮主题是否相关，无关的消息不会进入本轮对话，而是挂起到 pending 区，本轮结束后可在新会话中发送。

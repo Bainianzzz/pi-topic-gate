@@ -1,5 +1,7 @@
 # pi-topic-gate
 
+[![npm version](https://img.shields.io/npm/v/@bainianzzz/pi-topic-gate)](https://www.npmjs.com/package/@bainianzzz/pi-topic-gate) [![npm monthly downloads](https://img.shields.io/npm/dm/@bainianzzz/pi-topic-gate)](https://www.npmjs.com/package/@bainianzzz/pi-topic-gate)
+
 English | [简体中文](README.zh-CN.md)
 
 A topic gate for [Pi](https://pi.dev) sessions. Messages you inject while the model is answering pass through a gate first: the current model judges whether they relate to the current round's topic. Unrelated messages never enter the conversation — they are parked in a pending area, and you can send them in a new session once the round finishes.
