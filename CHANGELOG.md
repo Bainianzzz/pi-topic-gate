@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Parking an unrelated message no longer shows a warning toast; the pending area (status bar `⏸ pending N` and widget) is the only indication.
+- Topic is anchored to the session's first user message: every later message (idle and mid-run) is compared against that anchor, and accepted idle messages no longer replace the topic.
 
 ## [0.1.2] - 2026-12-01
 

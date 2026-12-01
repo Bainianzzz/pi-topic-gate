@@ -2,7 +2,7 @@
  * Topic Gate — 会话主题门禁
  *
  * 每条用户消息都先经过门禁（全新会话的第一条消息用于建立主题）：
- * 用门禁模型（可配置，默认当前模型）判断它是否与当前主题相关。
+ * 用门禁模型（可配置，默认当前模型）判断它是否与会话第一条用户消息（锚定主题）相关。
  * - 相关：正常入队，不打断原有流程。
  * - 无关：不入队（模型答完也不会发出），挂起到 pending 区：
  *   排队区（Steering/Follow-up）下方同样式列表，分隔线隔开 + footer 状态 + 会话内标记。
@@ -48,7 +48,7 @@ export default function topicGate(pi: ExtensionAPI) {
 	};
 	let enabled = true;
 	let gateModel: string | undefined;
-	/** 当前主题：本轮第一条通过门禁的用户消息 */
+	/** 锚定主题：会话第一条用户消息，不随后续消息滚动 */
 	let topic: string | undefined;
 	let pending: ParkedItem[] = [];
 	let uiCtx: ExtensionContext | undefined;
@@ -95,9 +95,10 @@ export default function topicGate(pi: ExtensionAPI) {
 
 	// ---------- 持久化与状态重建 ----------
 
+	// 取当前分支的第一条用户消息作为锚定主题
 	const restoreTopic = (ctx: ExtensionContext): string | undefined => {
 		const branch = ctx.sessionManager.getBranch();
-		for (let i = branch.length - 1; i >= 0; i--) {
+		for (let i = 0; i < branch.length; i++) {
 			const entry = branch[i];
 			if (entry.type !== "message" || entry.message.role !== "user") continue;
 			const content = entry.message.content;
@@ -190,13 +191,9 @@ export default function topicGate(pi: ExtensionAPI) {
 			return;
 		}
 
-		// 空闲消息和运行中插话都过门禁
+		// 空闲消息和运行中插话都过门禁，统一与会话第一条比较
 		const related = await judgeRelevance(ctx, topic, event.text, gateModel);
-		if (related) {
-			// 空闲消息通过后，成为下一轮的主题
-			if (!event.streamingBehavior) topic = event.text;
-			return;
-		}
+		if (related) return;
 
 		const item: ParkedItem = {
 			id: randomUUID(),
