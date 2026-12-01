@@ -9,7 +9,7 @@ A topic gate for [Pi](https://pi.dev) sessions. Every user message with an exist
 ## Features
 
 - **Topic anchoring**: the first user message in a brand-new session anchors the topic for the whole session. Every later message is compared against that anchor; it never rolls forward.
-- **Gate check**: every user message is checked once an established topic exists, including idle messages and messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up). The check uses the gate model (reasoning off, 128-token cap; the running model is not blocked).
+- **Gate check**: every user message is checked once an established topic exists, including idle messages and messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up). The check uses the gate model (reasoning off, 128-token cap; the running model is not blocked). While a check is in flight, a dim `gating...` line shows right below the input box.
   - Related → queued as usual.
   - Unrelated → never queued; the model won't see it even after finishing.
 - **Park indicators**: the pending list renders right by the normal queue area (Steering/Follow-up) in the same style, separated by a divider, plus a footer status. Nothing is shown in the transcript and no notification pops up — the pending area is the only indication.
@@ -59,9 +59,7 @@ Run `/reload` after changing settings.
 Don't want to edit JSON by hand? Copy this prompt, replace the model, and paste it to your pi agent:
 
 ```text
-Set the pi-topic-gate gate model to deepseek/deepseek-chat.
-
-Edit ~/.pi/agent/settings.json (create it if missing): merge a "topicGate" object with "model": "deepseek/deepseek-chat" into the existing JSON, keeping all other settings unchanged. Do not touch the project-level .pi/settings.json. After editing, show me the resulting topicGate section and remind me to run /reload.
+Edit ~/.pi/agent/settings.json (create it if missing): merge a "topicGate" object with "model": "<--- model ！--->" into the existing JSON, keeping all other settings unchanged. Do not touch the project-level .pi/settings.json. After editing, show me the resulting topicGate section and remind me to run /reload.
 ```
 
 Then run `/reload` yourself to apply it.

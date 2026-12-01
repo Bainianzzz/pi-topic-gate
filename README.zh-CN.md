@@ -9,7 +9,7 @@ Pi 会话主题门禁插件。建立主题后，每条用户消息都会先经�
 ## 功能
 
 - **主题锚定**：全新会话的第一条用户消息成为整个会话的锚定主题；之后每条消息都与它比较，主题不随后续消息滚动。
-- **门禁判定**：已有主题时，每条用户消息都会用门禁模型做一次相关性判断（关思考、128 token 上限，不阻塞模型运行），包括空闲消息和运行中按 `Enter`（转向）/ `Alt+Enter`（追加）插入的消息。
+- **门禁判定**：已有主题时，每条用户消息都会用门禁模型做一次相关性判断（关思考、128 token 上限，不阻塞模型运行），包括空闲消息和运行中按 `Enter`（转向）/ `Alt+Enter`（追加）插入的消息。判定期间输入框下方显示灰字 `gating...`。
   - 相关 → 正常入队。
   - 无关 → 不入队，模型答完也不会看到它。
 - **挂起提示**：pending 列表渲染在正常排队区（Steering/Follow-up）那块，同样式、分隔线隔开，另有 footer 状态。会话流内不显示标记、不弹通知，pending 区是唯一提示。
@@ -59,9 +59,7 @@ pi install git:github.com/Bainianzzz/pi-topic-gate
 不想手改 JSON？复制下面的提示词，替换模型后直接贴给你的 pi 模型：
 
 ```text
-把 pi-topic-gate 的门禁模型设置为 <model>。
-
-编辑 ~/.pi/agent/settings.json（不存在则创建）：在现有 JSON 中合并 "topicGate" 对象，设置 "model": "<model>"，其余设置保持不变。不要动项目级 .pi/settings.json。改完后把最终的 topicGate 部分展示给我，并提醒我执行 /reload。
+编辑 ~/.pi/agent/settings.json（不存在则创建）：在现有 JSON 中合并 "topicGate" 对象，设置 "model": "<--- model ！--->"，其余设置保持不变。不要动项目级 .pi/settings.json。改完后把最终的 topicGate 部分展示给我，并提醒我执行 /reload。
 ```
 
 然后自己执行 `/reload` 生效。

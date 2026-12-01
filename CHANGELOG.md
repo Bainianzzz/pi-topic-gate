@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Dim `gating...` indicator below the input box while a gate check is in flight (hidden once all checks finish).
 - README (English and Chinese): copy-paste prompt for asking the agent to change `topicGate.model` in settings without hand-editing JSON.
 - `topicGate.model` setting to choose the gate model: `provider/model-id` or a bare `model-id` (matched across providers, preferring one with working auth). Defaults to the current session model; unknown models or missing auth fall back to it.
 

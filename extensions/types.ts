@@ -5,6 +5,7 @@ import type { ImageContent } from "@earendil-works/pi-ai";
 export const PARK_ENTRY = "topic-gate-park";
 export const RESOLVE_ENTRY = "topic-gate-resolve";
 export const WIDGET_KEY = "topic-gate";
+export const GATING_WIDGET_KEY = "topic-gate-gating";
 export const STATUS_KEY = "topic-gate";
 
 /** 一条挂起消息 */
