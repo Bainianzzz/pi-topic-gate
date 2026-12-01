@@ -2,7 +2,7 @@
  * Topic Gate — 会话主题门禁
  *
  * 每条用户消息都先经过门禁（全新会话的第一条消息用于建立主题）：
- * 用当前模型判断它是否与当前主题相关。
+ * 用门禁模型（可配置，默认当前模型）判断它是否与当前主题相关。
  * - 相关：正常入队，不打断原有流程。
  * - 无关：不入队（模型答完也不会发出），挂起到 pending 区：
  *   排队区（Steering/Follow-up）下方同样式列表，分隔线隔开 + footer 状态 + 会话内标记。
@@ -16,7 +16,8 @@
  *   /pending delete n  丢弃编号 n 的挂起消息
  *
  * 设置（settings.json，全局或项目级，默认开启）：
- *   { "topicGate": { "enabled": false } }
+ *   { "topicGate": { "enabled": false, "model": "provider/model-id" } }
+ *   model 省略时用当前会话模型；配置无效或无鉴权时回退当前模型。
  *
  * 判定失败（无模型、请求出错、被中止）时放行消息，不阻塞用户。
  */
@@ -40,12 +41,13 @@ import { judgeRelevance, oneLine } from "./utils.ts";
 import { PendingWidget } from "./widget.ts";
 
 export default function topicGate(pi: ExtensionAPI) {
-	/** 设置项 topicGate.enabled，默认 true */
-	const readEnabled = (): boolean => {
-		const settings = pi.getSettings() as { topicGate?: { enabled?: boolean } };
-		return settings.topicGate?.enabled !== false;
+	/** 设置项 topicGate，enabled 默认 true，model 省略时用当前模型 */
+	const readSettings = (): { enabled: boolean; model?: string } => {
+		const settings = pi.getSettings() as { topicGate?: { enabled?: boolean; model?: string } };
+		return { enabled: settings.topicGate?.enabled !== false, model: settings.topicGate?.model };
 	};
 	let enabled = true;
+	let gateModel: string | undefined;
 	/** 当前主题：本轮第一条通过门禁的用户消息 */
 	let topic: string | undefined;
 	let pending: ParkedItem[] = [];
@@ -140,7 +142,7 @@ export default function topicGate(pi: ExtensionAPI) {
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
-		enabled = readEnabled();
+		({ enabled, model: gateModel } = readSettings());
 		uiCtx = ctx;
 		widget = undefined;
 		topic = restoreTopic(ctx);
@@ -189,7 +191,7 @@ export default function topicGate(pi: ExtensionAPI) {
 		}
 
 		// 空闲消息和运行中插话都过门禁
-		const related = await judgeRelevance(ctx, topic, event.text);
+		const related = await judgeRelevance(ctx, topic, event.text, gateModel);
 		if (related) {
 			// 空闲消息通过后，成为下一轮的主题
 			if (!event.streamingBehavior) topic = event.text;

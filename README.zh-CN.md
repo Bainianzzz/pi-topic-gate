@@ -4,12 +4,12 @@
 
 [English](README.md) | 简体中文
 
-Pi 会话主题门禁插件。建立主题后，每条用户消息都会先经过门禁：用当前模型判断它与当前主题是否相关，无关的消息不会进入本轮对话，而是挂起到 pending 区，本轮结束后可在新会话中发送。全新会话的第一条消息用于建立主题，不参与判定。
+Pi 会话主题门禁插件。建立主题后，每条用户消息都会先经过门禁：用门禁模型（可配置，默认当前模型）判断它与当前主题是否相关，无关的消息不会进入本轮对话，而是挂起到 pending 区，本轮结束后可在新会话中发送。全新会话的第一条消息用于建立主题，不参与判定。
 
 ## 功能
 
 - **主题识别**：全新会话的第一条用户消息建立主题；之后，通过门禁的空闲消息成为下一轮主题。
-- **门禁判定**：已有主题时，每条用户消息都会用当前模型做一次相关性判断（关思考、128 token 上限，不阻塞模型运行），包括空闲消息和运行中按 `Enter`（转向）/ `Alt+Enter`（追加）插入的消息。
+- **门禁判定**：已有主题时，每条用户消息都会用门禁模型做一次相关性判断（关思考、128 token 上限，不阻塞模型运行），包括空闲消息和运行中按 `Enter`（转向）/ `Alt+Enter`（追加）插入的消息。
   - 相关 → 正常入队。
   - 无关 → 不入队，模型答完也不会看到它。
 - **挂起提示**：pending 列表渲染在正常排队区（Steering/Follow-up）那块，同样式、分隔线隔开；另有会话流内 `⏸ 已挂起` 标记（不进模型上下文）、footer 状态和通知。
@@ -43,17 +43,21 @@ pi install git:github.com/Bainianzzz/pi-topic-gate
 ```json
 {
   "topicGate": {
-    "enabled": false
+    "enabled": true,
+    "model": "deepseek/deepseek-chat"
   }
 }
 ```
 
-默认 `true`（开启）。修改后 `/reload` 生效。
+- `enabled`：默认 `true`（开启）。
+- `model`：门禁判定使用的模型，支持 `provider/model-id`（如 `deepseek/deepseek-chat`）或裸 `model-id`（在所有 provider 中匹配，优先有可用鉴权的）。省略时用当前会话模型；配置无效或无鉴权时回退当前模型。适合指定一个便宜快速的小模型做判定。
+
+修改后 `/reload` 生效。
 
 ## 工作原理
 
 1. 还没有主题时（全新会话），第一条用户消息建立主题并放行。
-2. 之后的每条用户消息 → `ctx.modelRegistry.streamSimple` 调当前模型判定 RELATED / UNRELATED，空闲消息和 `steer`/`followUp` 消息都包含在内。
+2. 之后的每条用户消息 → `ctx.modelRegistry.streamSimple` 调门禁模型（`topicGate.model`，默认当前模型）判定 RELATED / UNRELATED，空闲消息和 `steer`/`followUp` 消息都包含在内。
 3. RELATED → 正常放行；通过的空闲消息成为下一轮主题。
 4. UNRELATED → `pi.appendEntry` 持久化 + `{ action: "handled" }` 拦截，消息不入队。
 5. `/pending` 在命令上下文中 `waitForIdle` 后 `ctx.newSession` + `sendUserMessage` 发送；点击条目经 `/pending new n` 直接发送。

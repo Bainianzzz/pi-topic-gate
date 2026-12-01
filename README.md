@@ -4,12 +4,12 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A topic gate for [Pi](https://pi.dev) sessions. Every user message with an existing topic passes through a gate first: the current model judges whether it relates to the current topic. Unrelated messages never enter the conversation — they are parked in a pending area, and you can send them in a new session once the round finishes. The first message in a brand-new session establishes the topic without a check.
+A topic gate for [Pi](https://pi.dev) sessions. Every user message with an existing topic passes through a gate first: a gate model (configurable, defaults to the current model) judges whether it relates to the current topic. Unrelated messages never enter the conversation — they are parked in a pending area, and you can send them in a new session once the round finishes. The first message in a brand-new session establishes the topic without a check.
 
 ## Features
 
 - **Topic detection**: the first user message in a brand-new session establishes the topic. After that, an accepted idle message becomes the next round's topic.
-- **Gate check**: every user message is checked once an established topic exists, including idle messages and messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up). The check uses the current model (reasoning off, 128-token cap; the running model is not blocked).
+- **Gate check**: every user message is checked once an established topic exists, including idle messages and messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up). The check uses the gate model (reasoning off, 128-token cap; the running model is not blocked).
   - Related → queued as usual.
   - Unrelated → never queued; the model won't see it even after finishing.
 - **Park indicators**: the pending list renders right by the normal queue area (Steering/Follow-up) in the same style, separated by a divider; plus a `⏸ parked` marker in the transcript (never sent to the model), a footer status, and a notification.
@@ -43,17 +43,21 @@ In `~/.pi/agent/settings.json` (global) or `.pi/settings.json` (project-level, o
 ```json
 {
   "topicGate": {
-    "enabled": false
+    "enabled": true,
+    "model": "deepseek/deepseek-chat"
   }
 }
 ```
 
-Defaults to `true` (enabled). Run `/reload` after changing it.
+- `enabled`: defaults to `true`.
+- `model`: the model used for gate checks. Accepts `provider/model-id` (e.g. `deepseek/deepseek-chat`) or a bare `model-id` (matched across all providers, preferring one with working auth). Omit it to use the current session model; an unknown model or one without auth also falls back to the current model. Handy for pointing the gate at a cheap, fast model.
+
+Run `/reload` after changing settings.
 
 ## How it works
 
 1. With no topic yet (a brand-new session), the first user message establishes it and passes through.
-2. Every later user message → `ctx.modelRegistry.streamSimple` asks the current model for RELATED / UNRELATED. This includes idle input and `steer`/`followUp` input.
+2. Every later user message → `ctx.modelRegistry.streamSimple` asks the gate model (`topicGate.model`, defaults to the current model) for RELATED / UNRELATED. This includes idle input and `steer`/`followUp` input.
 3. RELATED → the message passes through. An accepted idle message becomes the next round's topic.
 4. UNRELATED → persisted via `pi.appendEntry` and intercepted with `{ action: "handled" }`; the message never enters the queue.
 5. `/pending` runs `waitForIdle` in command context, then `ctx.newSession` + `sendUserMessage`; clicking an entry sends directly via `/pending new n`.
