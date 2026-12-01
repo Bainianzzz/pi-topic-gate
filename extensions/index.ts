@@ -209,7 +209,6 @@ export default function topicGate(pi: ExtensionAPI) {
 		pending.push(item);
 		pi.appendEntry(PARK_ENTRY, item);
 		refreshUI();
-		ctx.ui.notify(`⏸ 已挂起无关消息 [${item.num}]（/pending 处理）：${oneLine(item.text, 60)}`, "warning");
 		return { action: "handled" };
 	});
 
