@@ -4,12 +4,12 @@
 
 [English](README.md) | 简体中文
 
-Pi 会话主题门禁插件。模型回答过程中插入的消息先经过门禁：用当前模型判断它与本轮主题是否相关，无关的消息不会进入本轮对话，而是挂起到 pending 区，本轮结束后可在新会话中发送。
+Pi 会话主题门禁插件。建立主题后，每条用户消息都会先经过门禁：用当前模型判断它与当前主题是否相关，无关的消息不会进入本轮对话，而是挂起到 pending 区，本轮结束后可在新会话中发送。全新会话的第一条消息用于建立主题，不参与判定。
 
 ## 功能
 
-- **主题识别**：本轮第一条用户消息（空闲时发出的那条）作为会话主题。
-- **门禁判定**：运行中按 `Enter`（转向）/ `Alt+Enter`（追加）插入的消息，用当前模型做一次相关性判断（关思考、128 token 上限，不阻塞模型运行）。
+- **主题识别**：全新会话的第一条用户消息建立主题；之后，通过门禁的空闲消息成为下一轮主题。
+- **门禁判定**：已有主题时，每条用户消息都会用当前模型做一次相关性判断（关思考、128 token 上限，不阻塞模型运行），包括空闲消息和运行中按 `Enter`（转向）/ `Alt+Enter`（追加）插入的消息。
   - 相关 → 正常入队。
   - 无关 → 不入队，模型答完也不会看到它。
 - **挂起提示**：pending 列表渲染在正常排队区（Steering/Follow-up）那块，同样式、分隔线隔开；另有会话流内 `⏸ 已挂起` 标记（不进模型上下文）、footer 状态和通知。
@@ -52,15 +52,17 @@ pi install git:github.com/Bainianzzz/pi-topic-gate
 
 ## 工作原理
 
-1. `input` 事件里 `streamingBehavior` 为空（空闲）→ 记录为本轮主题。
-2. `streamingBehavior` 为 `steer`/`followUp`（运行中插话）→ `ctx.modelRegistry.streamSimple` 调当前模型判定 RELATED / UNRELATED。
-3. UNRELATED → `pi.appendEntry` 持久化 + `{ action: "handled" }` 拦截，消息不入队。
-4. `/pending` 在命令上下文中 `waitForIdle` 后 `ctx.newSession` + `sendUserMessage` 发送；点击条目经 `/pending new n` 直接发送。
+1. 还没有主题时（全新会话），第一条用户消息建立主题并放行。
+2. 之后的每条用户消息 → `ctx.modelRegistry.streamSimple` 调当前模型判定 RELATED / UNRELATED，空闲消息和 `steer`/`followUp` 消息都包含在内。
+3. RELATED → 正常放行；通过的空闲消息成为下一轮主题。
+4. UNRELATED → `pi.appendEntry` 持久化 + `{ action: "handled" }` 拦截，消息不入队。
+5. `/pending` 在命令上下文中 `waitForIdle` 后 `ctx.newSession` + `sendUserMessage` 发送；点击条目经 `/pending new n` 直接发送。
 
 ## 已知限制
 
 - 鼠标点击 pending 条目仅全屏模式可用；普通模式用 `/pending`。
-- 每次运行中插话多一次小模型调用（入队延迟增加，但不阻塞模型本身）。
+- 每条参与判定的消息多一次小模型调用；空闲消息会等待判定后再发送。
+- 全新会话的第一条消息没有可比较的主题，因此不判定。斜杠命令和扩展主动发送的消息不经过门禁。
 - 频繁将被判断为与会话主题不相关的 pending 信息发至新对话，会增加无缓存输入。
 - 主题取本轮第一条用户消息。不会根据会话内容不断修正主题。（两种方案都会导致一定程度的主题判断不准确，但经权衡后本人选择前者）
 - 目前无法将 prompt 接回原有的与之相关的主题

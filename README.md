@@ -4,12 +4,12 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A topic gate for [Pi](https://pi.dev) sessions. Messages you inject while the model is answering pass through a gate first: the current model judges whether they relate to the current round's topic. Unrelated messages never enter the conversation — they are parked in a pending area, and you can send them in a new session once the round finishes.
+A topic gate for [Pi](https://pi.dev) sessions. Every user message with an existing topic passes through a gate first: the current model judges whether it relates to the current topic. Unrelated messages never enter the conversation — they are parked in a pending area, and you can send them in a new session once the round finishes. The first message in a brand-new session establishes the topic without a check.
 
 ## Features
 
-- **Topic detection**: the first user message of the round (the one sent while idle) becomes the session topic.
-- **Gate check**: messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up) get one relevance check with the current model (reasoning off, 128-token cap; the running model is not blocked).
+- **Topic detection**: the first user message in a brand-new session establishes the topic. After that, an accepted idle message becomes the next round's topic.
+- **Gate check**: every user message is checked once an established topic exists, including idle messages and messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up). The check uses the current model (reasoning off, 128-token cap; the running model is not blocked).
   - Related → queued as usual.
   - Unrelated → never queued; the model won't see it even after finishing.
 - **Park indicators**: the pending list renders right by the normal queue area (Steering/Follow-up) in the same style, separated by a divider; plus a `⏸ parked` marker in the transcript (never sent to the model), a footer status, and a notification.
@@ -52,15 +52,17 @@ Defaults to `true` (enabled). Run `/reload` after changing it.
 
 ## How it works
 
-1. `input` event with empty `streamingBehavior` (idle) → recorded as the round's topic.
-2. `streamingBehavior` is `steer`/`followUp` (mid-run injection) → `ctx.modelRegistry.streamSimple` asks the current model for RELATED / UNRELATED.
-3. UNRELATED → persisted via `pi.appendEntry` and intercepted with `{ action: "handled" }`; the message never enters the queue.
-4. `/pending` runs `waitForIdle` in command context, then `ctx.newSession` + `sendUserMessage`; clicking an entry sends directly via `/pending new n`.
+1. With no topic yet (a brand-new session), the first user message establishes it and passes through.
+2. Every later user message → `ctx.modelRegistry.streamSimple` asks the current model for RELATED / UNRELATED. This includes idle input and `steer`/`followUp` input.
+3. RELATED → the message passes through. An accepted idle message becomes the next round's topic.
+4. UNRELATED → persisted via `pi.appendEntry` and intercepted with `{ action: "handled" }`; the message never enters the queue.
+5. `/pending` runs `waitForIdle` in command context, then `ctx.newSession` + `sendUserMessage`; clicking an entry sends directly via `/pending new n`.
 
 ## Known limitations
 
 - Mouse clicks on pending entries only work in fullscreen mode; use `/pending` in regular mode.
-- Each mid-run injection adds one small model call (extra queueing latency, but the running model itself is not blocked).
+- Every checked message adds one small model call; idle messages wait for this check before being sent.
+- The first message in a brand-new session cannot be checked because there is no topic to compare against. Slash commands and extension-injected messages bypass the gate.
 - Frequently sending parked messages judged unrelated into new sessions increases uncached input (prompt cache misses).
 - The topic is the round's first user message and is never revised from the conversation content. (Both approaches suffer some topic-judgment inaccuracy; after weighing them, the author chose the former.)
 - There is currently no way to route a parked prompt back into the original session it relates to.

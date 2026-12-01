@@ -1,8 +1,8 @@
 /**
  * Topic Gate — 会话主题门禁
  *
- * 模型回答过程中插入的消息（Enter 转向 / Alt+Enter 追加）先经过门禁：
- * 用当前模型判断它是否与本轮主题（本轮第一条用户消息）相关。
+ * 每条用户消息都先经过门禁（全新会话的第一条消息用于建立主题）：
+ * 用当前模型判断它是否与当前主题相关。
  * - 相关：正常入队，不打断原有流程。
  * - 无关：不入队（模型答完也不会发出），挂起到 pending 区：
  *   排队区（Steering/Follow-up）下方同样式列表，分隔线隔开 + footer 状态 + 会话内标记。
@@ -46,7 +46,7 @@ export default function topicGate(pi: ExtensionAPI) {
 		return settings.topicGate?.enabled !== false;
 	};
 	let enabled = true;
-	/** 本轮主题：最近一次空闲时用户发出的消息 */
+	/** 当前主题：本轮第一条通过门禁的用户消息 */
 	let topic: string | undefined;
 	let pending: ParkedItem[] = [];
 	let uiCtx: ExtensionContext | undefined;
@@ -93,6 +93,25 @@ export default function topicGate(pi: ExtensionAPI) {
 
 	// ---------- 持久化与状态重建 ----------
 
+	const restoreTopic = (ctx: ExtensionContext): string | undefined => {
+		const branch = ctx.sessionManager.getBranch();
+		for (let i = branch.length - 1; i >= 0; i--) {
+			const entry = branch[i];
+			if (entry.type !== "message" || entry.message.role !== "user") continue;
+			const content = entry.message.content;
+			if (typeof content === "string" && content.trim()) return content;
+			if (Array.isArray(content)) {
+				const text = content
+					.filter((part): part is { type: "text"; text: string } => part.type === "text")
+					.map((part) => part.text)
+					.join("\n")
+					.trim();
+				if (text) return text;
+			}
+		}
+		return undefined;
+	};
+
 	const rebuildState = (ctx: ExtensionContext) => {
 		pending = [];
 		const byId = new Map<string, ParkedItem>();
@@ -124,12 +143,13 @@ export default function topicGate(pi: ExtensionAPI) {
 		enabled = readEnabled();
 		uiCtx = ctx;
 		widget = undefined;
-		topic = undefined;
+		topic = restoreTopic(ctx);
 		rebuildState(ctx);
 		refreshUI();
 	});
 
 	pi.on("session_tree", async (_event, ctx) => {
+		topic = restoreTopic(ctx);
 		rebuildState(ctx);
 		refreshUI();
 	});
@@ -159,17 +179,22 @@ export default function topicGate(pi: ExtensionAPI) {
 		const text = event.text.trim();
 		if (!text) return;
 
-		// 空闲输入：本轮开始，记录主题，正常放行
-		if (!event.streamingBehavior) {
+		// 命令/模板放行；扩展主动发送的消息（如 /pending new）不重复判定
+		if (text.startsWith("/")) return;
+
+		// 没有可比较的主题时，第一条消息负责建立主题
+		if (!topic) {
 			topic = event.text;
 			return;
 		}
 
-		// 运行中插入的消息才需要过门禁；命令/模板放行
-		if (text.startsWith("/") || !topic) return;
-
+		// 空闲消息和运行中插话都过门禁
 		const related = await judgeRelevance(ctx, topic, event.text);
-		if (related) return;
+		if (related) {
+			// 空闲消息通过后，成为下一轮的主题
+			if (!event.streamingBehavior) topic = event.text;
+			return;
+		}
 
 		const item: ParkedItem = {
 			id: randomUUID(),
