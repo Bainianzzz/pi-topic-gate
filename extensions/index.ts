@@ -5,7 +5,7 @@
  * 用门禁模型（可配置，默认当前模型）判断它是否与会话第一条用户消息（锚定主题）相关。
  * - 相关：正常入队，不打断原有流程。
  * - 无关：不入队（模型答完也不会发出），挂起到 pending 区：
- *   排队区（Steering/Follow-up）下方同样式列表，分隔线隔开 + footer 状态 + 会话内标记。
+ *   排队区（Steering/Follow-up）下方同样式列表，分隔线隔开 + footer 状态。
  *   本轮结束后，点击 widget 条目（全屏模式）直接在新会话中发送该消息；
  *   /pending 选择后只有两个选项：新会话发送 / 丢弃。
  *
@@ -27,7 +27,6 @@ import type {
 	ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import type { ImageContent } from "@earendil-works/pi-ai";
-import { Text } from "@earendil-works/pi-tui";
 import { randomUUID } from "node:crypto";
 import {
 	PARK_ENTRY,
@@ -162,17 +161,7 @@ export default function topicGate(pi: ExtensionAPI) {
 		widget = undefined;
 	});
 
-	// 会话流中的挂起标记（不进模型上下文）
-	pi.registerEntryRenderer(PARK_ENTRY, (entry, options, theme) => {
-		const item = entry.data as ParkedItem;
-		let text =
-			theme.fg("warning", "⏸ 已挂起（与本轮主题无关） ") + theme.fg("muted", oneLine(item.text, 80));
-		text += "\n" + theme.fg("dim", "/pending 处理");
-		if (options.expanded) {
-			text += "\n" + theme.fg("dim", item.text);
-		}
-		return new Text(text, 0, 0);
-	});
+	// 挂起记录仅持久化（PARK_ENTRY 无渲染器，不在会话流中显示），pending 区是唯一提示
 
 	// ---------- 输入拦截 ----------
 

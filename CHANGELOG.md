@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- README (English and Chinese): copy-paste prompt for asking the agent to change `topicGate.model` in settings without hand-editing JSON.
 - `topicGate.model` setting to choose the gate model: `provider/model-id` or a bare `model-id` (matched across providers, preferring one with working auth). Defaults to the current session model; unknown models or missing auth fall back to it.
 
 ### Changed
 
-- Parking an unrelated message no longer shows a warning toast; the pending area (status bar `⏸ pending N` and widget) is the only indication.
+- Parking an unrelated message is silent: no warning toast and no `⏸ parked` transcript marker; the pending area (status bar `⏸ pending N` and widget) is the only indication.
 - Topic is anchored to the session's first user message: every later message (idle and mid-run) is compared against that anchor, and accepted idle messages no longer replace the topic.
 
 ## [0.1.2] - 2026-12-01

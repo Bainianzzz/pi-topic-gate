@@ -12,7 +12,7 @@ Pi 会话主题门禁插件。建立主题后，每条用户消息都会先经�
 - **门禁判定**：已有主题时，每条用户消息都会用门禁模型做一次相关性判断（关思考、128 token 上限，不阻塞模型运行），包括空闲消息和运行中按 `Enter`（转向）/ `Alt+Enter`（追加）插入的消息。
   - 相关 → 正常入队。
   - 无关 → 不入队，模型答完也不会看到它。
-- **挂起提示**：pending 列表渲染在正常排队区（Steering/Follow-up）那块，同样式、分隔线隔开；另有会话流内 `⏸ 已挂起` 标记（不进模型上下文）、footer 状态和通知。
+- **挂起提示**：pending 列表渲染在正常排队区（Steering/Follow-up）那块，同样式、分隔线隔开，另有 footer 状态。会话流内不显示标记、不弹通知，pending 区是唯一提示。
 - **挂起处理**：每条挂起消息有稳定数字编号（删除后不重排）：
   - 点击 pending 条目（全屏模式）→ 直接在新会话中发送
   - `/pending` / `/pending n` → 两个选项：在新会话中发送 / 丢弃
@@ -53,6 +53,18 @@ pi install git:github.com/Bainianzzz/pi-topic-gate
 - `model`：门禁判定使用的模型，支持 `provider/model-id`（如 `deepseek/deepseek-chat`）或裸 `model-id`（在所有 provider 中匹配，优先有可用鉴权的）。省略时用当前会话模型；配置无效或无鉴权时回退当前模型。适合指定一个便宜快速的小模型做判定。
 
 修改后 `/reload` 生效。
+
+### 用提示词修改门禁模型
+
+不想手改 JSON？复制下面的提示词，替换模型后直接贴给你的 pi 模型：
+
+```text
+把 pi-topic-gate 的门禁模型设置为 <model>。
+
+编辑 ~/.pi/agent/settings.json（不存在则创建）：在现有 JSON 中合并 "topicGate" 对象，设置 "model": "<model>"，其余设置保持不变。不要动项目级 .pi/settings.json。改完后把最终的 topicGate 部分展示给我，并提醒我执行 /reload。
+```
+
+然后自己执行 `/reload` 生效。
 
 ## 工作原理
 

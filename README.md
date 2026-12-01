@@ -12,7 +12,7 @@ A topic gate for [Pi](https://pi.dev) sessions. Every user message with an exist
 - **Gate check**: every user message is checked once an established topic exists, including idle messages and messages injected mid-run via `Enter` (steer) / `Alt+Enter` (follow-up). The check uses the gate model (reasoning off, 128-token cap; the running model is not blocked).
   - Related → queued as usual.
   - Unrelated → never queued; the model won't see it even after finishing.
-- **Park indicators**: the pending list renders right by the normal queue area (Steering/Follow-up) in the same style, separated by a divider; plus a `⏸ parked` marker in the transcript (never sent to the model), a footer status, and a notification.
+- **Park indicators**: the pending list renders right by the normal queue area (Steering/Follow-up) in the same style, separated by a divider, plus a footer status. Nothing is shown in the transcript and no notification pops up — the pending area is the only indication.
 - **Pending handling**: every parked message gets a stable number (no renumbering after deletion):
   - Click a pending entry (fullscreen mode) → send it in a new session directly
   - `/pending` / `/pending n` → two options: send in a new session / discard
@@ -53,6 +53,18 @@ In `~/.pi/agent/settings.json` (global) or `.pi/settings.json` (project-level, o
 - `model`: the model used for gate checks. Accepts `provider/model-id` (e.g. `deepseek/deepseek-chat`) or a bare `model-id` (matched across all providers, preferring one with working auth). Omit it to use the current session model; an unknown model or one without auth also falls back to the current model. Handy for pointing the gate at a cheap, fast model.
 
 Run `/reload` after changing settings.
+
+### Change the gate model via a prompt
+
+Don't want to edit JSON by hand? Copy this prompt, replace the model, and paste it to your pi agent:
+
+```text
+Set the pi-topic-gate gate model to deepseek/deepseek-chat.
+
+Edit ~/.pi/agent/settings.json (create it if missing): merge a "topicGate" object with "model": "deepseek/deepseek-chat" into the existing JSON, keeping all other settings unchanged. Do not touch the project-level .pi/settings.json. After editing, show me the resulting topicGate section and remind me to run /reload.
+```
+
+Then run `/reload` yourself to apply it.
 
 ## How it works
 
